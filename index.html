@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>M-Bot D&D Quest</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:linear-gradient(135deg,#0d1b2a,#1b2838);color:#e0e0e0;font-family:Tahoma,sans-serif;padding:10px;min-height:100vh}
+.header{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border-radius:12px;padding:12px;margin-bottom:10px}
+.logo{font-size:1.2em;font-weight:bold;color:#feca57}
+.hero{background:linear-gradient(to top right,#0d1b2a,#1b2838);border-radius:15px;padding:15px;margin-bottom:12px;border:1px solid rgba(255,255,255,.1)}
+.hero-top{display:flex;align-items:center;gap:15px;margin-bottom:15px}
+.hero-icon{font-size:40px}.hero-name{font-size:1.3em}
+.stat-row{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.stat-item{background:rgba(255,255,255,.05);padding:8px;border-radius:8px;flex:1;text-align:center;font-size:.9em}
+.bar{margin-bottom:8px}.bar-label{font-size:.9em;margin-bottom:3px}
+.bar-bg{background:rgba(0,0,0,.3);border-radius:8px;height:12px;overflow:hidden}
+.bar-fill{height:100%;border-radius:8px}.hp{background:linear-gradient(90deg,#ff6b6b,#ee5a24)}.xp{background:linear-gradient(90deg,#feca57,#ff9ff3)}
+.loc{background:rgba(255,255,255,.03);border-radius:15px;padding:15px;margin-bottom:20px}
+.loc-name{font-size:1.1em;margin-bottom:5px}.loc-desc{font-size:.85em;opacity:.8}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:15px 5px;text-align:center;cursor:pointer;font-size:.85em}
+.btn:active{background:rgba(255,255,255,.2);transform:scale(.95)}
+.event{background:rgba(233,69,96,.2);border-radius:10px;padding:10px;margin:10px 0;text-align:center}
+.event-text{font-size:.9em}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <span>⚔️ M-BOT QUEST</span>
+    <span class="logo" id="user-level">Level 0</span>
+</div>
+
+<div class="hero">
+    <div class="hero-top">
+        <div class="hero-icon">🦸</div>
+        <div>
+            <div class="hero-name" id="hero-name">Unknown Hero</div>
+            <div style="font-size:.85em;opacity:.8">
+                <span id="hero-race">?</span> | <span id="hero-class">?</span>
+            </div>
+        </div>
+    </div>
+    <div class="stat-row">
+        <div class="stat-item">🛡️ <span id="hero-ac">AC:0</span></div>
+        <div class="stat-item">🗡️ <span id="hero-level">Lvl 1</span></div>
+        <div class="stat-item">💰 <span id="hero-gold">0</span></div>
+    </div>
+    <div class="bar">
+        <div class="bar-label">❤️ <span id="hp-text">0/0</span></div>
+        <div class="bar-bg"><div class="bar-fill hp" id="hp-bar" style="width:100%"></div></div>
+    </div>
+    <div class="bar">
+        <div class="bar-label">✨ <span id="xp-text">0/0 XP</span></div>
+        <div class="bar-bg"><div class="bar-fill xp" id="xp-bar" style="width:0%"></div></div>
+    </div>
+</div>
+
+<div class="loc">
+    <div class="loc-name" id="loc-name">📍 Unknown</div>
+    <div class="loc-desc" id="loc-desc">Loading...</div>
+</div>
+
+<div id="event-box"></div>
+
+<div class="actions">
+    <div class="btn" onclick="send('talk')">💬 صحبت</div>
+    <div class="btn" onclick="send('travel')">🗺️ سفر</div>
+    <div class="btn" onclick="send('shop')">🛒 خرید</div>
+    <div class="btn" onclick="send('rest')">💤 استراحت</div>
+    <div class="btn" onclick="send('get_state')">🔄 بروزرسانی</div>
+    <div class="btn" onclick="Bale.close()">❌ خروج</div>
+</div>
+
+<script>
+window.onload = function() {
+    Bale.sendData(JSON.stringify({ action: "get_state" }));
+    document.getElementById("event-box").innerHTML = '<div class="event"><div class="event-text">📡 در حال دریافت اطلاعات از ربات...</div></div>';
+};
+
+function send(action) {
+    var data = { action: action };
+    if (action === 'travel') {
+        var target = prompt('به کجا می‌خواهی بروی؟\n(tavern, forest, cave, town_square, gate, inn, guild, dungeon_entrance)');
+        if (!target) return;
+        data.target = target;
+    }
+    Bale.sendData(JSON.stringify(data));
+    document.getElementById("event-box").innerHTML = '<div class="event"><div class="event-text">⏳ در حال پردازش...</div></div>';
+}
+
+// این تابع توسط ربات صدا زده میشه
+function updateFromBot(result) {
+    if (!result.success) {
+        document.getElementById("event-box").innerHTML = '<div class="event"><div class="event-text">❌ ' + (result.error || 'خطا') + '</div></div>';
+        return;
+    }
+
+    var s = result.state;
+    if (!s) return;
+
+    // به‌روزرسانی کاراکتر
+    if (s.character) {
+        var c = s.character;
+        document.getElementById("hero-name").innerText = c.name;
+        document.getElementById("hero-race").innerText = c.race;
+        document.getElementById("hero-class").innerText = c.class;
+        document.getElementById("hero-ac").innerText = "AC:" + c.ac;
+        document.getElementById("hero-level").innerText = "Lvl " + c.level;
+        document.getElementById("hero-gold").innerText = c.gold + "💰";
+        document.getElementById("user-level").innerText = "سطح " + c.level;
+        
+        document.getElementById("hp-text").innerText = c.hp + "/" + c.max_hp;
+        document.getElementById("hp-bar").style.width = (c.hp / c.max_hp * 100) + "%";
+        
+        document.getElementById("xp-text").innerText = c.xp + "/" + (c.level * 300) + " XP";
+        document.getElementById("xp-bar").style.width = (c.xp / (c.level * 300) * 100) + "%";
+    }
+
+    // به‌روزرسانی مکان
+    if (s.location) {
+        document.getElementById("loc-name").innerText = "📍 " + s.location.name;
+        document.getElementById("loc-desc").innerText = s.location.desc;
+    }
+
+    // نمایش رویداد
+    if (result.event) {
+        document.getElementById("event-box").innerHTML = '<div class="event"><div class="event-text">' + result.event + '</div></div>';
+    } else {
+        document.getElementById("event-box").innerHTML = '';
+    }
+}
+</script>
+</body>
+</html>
